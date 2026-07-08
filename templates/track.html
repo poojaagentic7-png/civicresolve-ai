@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Track a Complaint — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">Track a complaint</h1>
+<div class="card">
+  <form class="stack" method="post">
+    <div class="grid grid-2">
+      <div>
+        <label>Case number</label>
+        <input type="text" name="case_number" required placeholder="CR-2026-000123"
+               value="{{ request.form.get('case_number','') }}">
+      </div>
+      <div>
+        <label>Access code <span class="muted">(anonymous reports only)</span></label>
+        <input type="text" name="access_code" placeholder="XXXX-XXXXXX-XX">
+      </div>
+    </div>
+    <p><button class="btn btn-primary">Track</button></p>
+  </form>
+</div>
+
+{% if case %}
+<div class="card">
+  <div class="case-title-row">
+    <h2 class="mt0">{{ case.case_number }}</h2>
+    <span class="badge st-{{ case.status }}">{{ case.status.replace('_',' ') }}</span>
+    <span class="chip ur-{{ case.urgency }}">{{ case.urgency }}</span>
+  </div>
+  <p><strong>{{ case.title }}</strong></p>
+  {% if not case.is_anonymous %}<p class="muted">{{ case.ward }} · submitted {{ case.created_at|dt }}</p>{% endif %}
+  <h3>Timeline</h3>
+  <ul class="timeline">
+    {% for u in updates %}
+    <li>
+      <div class="meta">{{ u.created_at|dt }} · {{ u.author_role.replace('_',' ') }}</div>
+      <div class="body">{{ u.body }}</div>
+      {% if u.old_status and u.new_status %}
+        <span class="badge st-{{ u.new_status }}">{{ u.new_status.replace('_',' ') }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

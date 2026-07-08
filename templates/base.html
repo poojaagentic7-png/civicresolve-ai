@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CivicResolve AI{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}">Civic<span>Resolve</span> AI</a>
+  <nav>
+    {% if user %}
+      {% if user.role == 'citizen' %}
+        <a href="{{ url_for('citizen_dashboard') }}">My Cases</a>
+        <a href="{{ url_for('submit_case') }}">Report Issue</a>
+      {% elif user.role == 'officer' %}
+        <a href="{{ url_for('staff.officer_dashboard') }}">My Queue</a>
+      {% elif user.role == 'dept_admin' %}
+        <a href="{{ url_for('staff.admin_dashboard') }}">Department</a>
+      {% elif user.role == 'senior_leader' %}
+        <a href="{{ url_for('staff.command_center') }}">Command Center</a>
+      {% elif user.role == 'super_admin' %}
+        <a href="{{ url_for('staff.admin_dashboard') }}">Cases</a>
+        <a href="{{ url_for('staff.command_center') }}">Command</a>
+        <a href="{{ url_for('staff.system_admin') }}">System</a>
+      {% endif %}
+      <a href="{{ url_for('public_dashboard') }}">Public Stats</a>
+      <a class="bell" href="{{ url_for('notifications') }}">🔔{% if unread_count %}<span class="bubble">{{ unread_count }}</span>{% endif %}</a>
+      <span class="whoami">{{ user.full_name }} <em>({{ user.role.replace('_',' ') }})</em></span>
+      <a class="btn btn-ghost" href="{{ url_for('logout') }}">Logout</a>
+    {% else %}
+      <a href="{{ url_for('public_dashboard') }}">Public Stats</a>
+      <a href="{{ url_for('track') }}">Track a Complaint</a>
+      <a class="btn btn-primary" href="{{ url_for('auth') }}">Login / Register</a>
+    {% endif %}
+  </nav>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flashes">
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main class="container">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  CivicResolve AI — every public problem gets an owner, a deadline, and a public record.
+  &nbsp;·&nbsp; <a href="{{ url_for('anonymous_report') }}">Report corruption anonymously</a>
+</footer>
+</body>
+</html>

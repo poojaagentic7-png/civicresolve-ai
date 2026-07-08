@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Notifications — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">Notifications</h1>
+{% if rows %}
+  {% for n in rows %}
+  <div class="card" style="padding:12px 16px">
+    <div class="muted" style="font-size:12px">{{ n.created_at|dt }}</div>
+    {{ n.message }}
+    {% if n.case_id %} — <a href="{{ url_for('case_detail', case_id=n.case_id) }}">{{ n.case_number }}</a>{% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card muted">No notifications yet.</div>
+{% endif %}
+{% endblock %}

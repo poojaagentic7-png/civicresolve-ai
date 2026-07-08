@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_number }} — CivicResolve AI{% endblock %}
+{% block content %}
+<div class="case-title-row">
+  <h1 class="mt0">{{ case.case_number }}</h1>
+  <span class="badge st-{{ case.status }}">{{ case.status.replace('_',' ') }}</span>
+  <span class="chip ur-{{ case.urgency }}">{{ case.urgency }}</span>
+  {% if case.status not in ['resolved','closed','rejected'] and case.sla_due_at %}
+    {% set tl = case.sla_due_at|timeleft %}
+    <span class="sla {{ 'overdue' if 'overdue' in tl }}">SLA: {{ tl }}</span>
+  {% endif %}
+  {% if case.is_anonymous %}<span class="badge st-rejected">🕶 anonymous</span>{% endif %}
+</div>
+
+<div class="grid grid-2" style="align-items:start">
+  <div>
+    <div class="card">
+      <h2 class="mt0">{{ case.title }}</h2>
+      <p>{{ case.description }}</p>
+      <table>
+        <tr><td class="muted">Category</td><td>{{ case.category_name or '—' }}</td></tr>
+        <tr><td class="muted">Department</td><td>{{ case.department_name or '—' }}</td></tr>
+        <tr><td class="muted">Officer</td><td>{{ case.officer_name or 'Not assigned yet' }}</td></tr>
+        <tr><td class="muted">Location</td><td>{{ case.ward }}{% if case.address_text %} · {{ case.address_text }}{% endif %}
+          {% if case.lat %} · ({{ '%.4f'|format(case.lat) }}, {{ '%.4f'|format(case.lng) }}){% endif %}</td></tr>
+        <tr><td class="muted">Submitted</td><td>{{ case.created_at|dt }}</td></tr>
+        <tr><td class="muted">Deadline</td><td>{{ case.sla_due_at|dt }}</td></tr>
+        {% if case.reopen_count %}<tr><td class="muted">Reopened</td><td>{{ case.reopen_count }} time(s)</td></tr>{% endif %}
+      </table>
+    </div>
+
+    {% if analysis %}
+    {% set a = analysis.output_json|fromjson %}
+    <div class="ai-panel" style="margin-bottom:16px">
+      <h3>🤖 AI Analysis</h3>
+      <div><strong>Summary:</strong> {{ a.summary }}</div>
+      <div><strong>Urgency:</strong> {{ a.urgency }} — {{ a.urgency_reason }}</div>
+      <div><strong>Suggested first action:</strong> {{ a.suggested_first_action }}</div>
+      {% if a.duplicate_candidates %}
+        <div><strong>Possible duplicates:</strong>
+          {% for d in a.duplicate_candidates %}{{ d.case_number }}{{ ", " if not loop.last }}{% endfor %}</div>
+      {% endif %}
+      {% if a.corruption_signal %}<div><strong>⚠ Corruption signal detected</strong> — risk flag raised for human review.</div>{% endif %}
+      <div class="disclaimer">AI-generated ({{ analysis.model }}) — verify before acting. Confidence: {{ a.confidence }}</div>
+    </div>
+    {% endif %}
+
+    {% if attachments %}
+    <div class="card">
+      <h3 class="mt0">Evidence & photos</h3>
+      <div class="gallery">
+        {% for att in attachments %}
+        <a href="{{ url_for('uploaded_file', filename=att.filename) }}" target="_blank">
+          <img src="{{ url_for('uploaded_file', filename=att.filename) }}" alt="{{ att.original_name }}">
+          {% if att.is_resolution_proof %}<span class="prooftag">✓ resolution proof</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h3 class="mt0">Timeline</h3>
+      <ul class="timeline">
+        {% for u in updates %}
+        <li class="{{ 'internal' if u.visibility == 'internal' }}">
+          <div class="meta">{{ u.created_at|dt }} ·
+            {{ u.author_name or ('Anonymous' if case.is_anonymous and u.author_role=='citizen' else 'System') }}
+            ({{ u.author_role.replace('_',' ') }})
+            {% if u.visibility == 'internal' %} · 🔒 internal{% endif %}</div>
+          <div class="body">{{ u.body }}</div>
+          {% if u.new_status %}<span class="badge st-{{ u.new_status }}">{{ u.new_status.replace('_',' ') }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    {# ---------- CITIZEN actions ---------- #}
+    {% if user.role == 'citizen' and case.citizen_id == user.id %}
+      {% if case.status == 'resolved' %}
+      <div class="card">
+        <h3 class="mt0">Was your problem fixed?</h3>
+        {% if not feedback %}
+        <form class="stack" method="post" action="{{ url_for('case_rate', case_id=case.id) }}">
+          <label>Rating</label>
+          <select name="rating">
+            <option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option>
+            <option value="3">★★★ Okay</option><option value="2">★★ Poor</option>
+            <option value="1">★ Very poor</option>
+          </select>
+          <label>Comment (optional)</label><textarea name="comment" style="min-height:60px"></textarea>
+          <p><button class="btn btn-green">Confirm & rate</button></p>
+        </form>
+        {% endif %}
+        <form class="stack" method="post" action="{{ url_for('case_reopen', case_id=case.id) }}">
+          <label>Not actually fixed? Reopen this case</label>
+          <textarea name="reason" required style="min-height:60px" placeholder="Why is the problem not resolved?"></textarea>
+          <p><button class="btn btn-red">Reopen case</button></p>
+        </form>
+      </div>
+      {% endif %}
+      {% if feedback %}
+      <div class="card"><h3 class="mt0">Your rating</h3>
+        {{ '★' * feedback.rating }}{{ '☆' * (5 - feedback.rating) }} {{ feedback.comment }}</div>
+      {% endif %}
+      <div class="card">
+        <h3 class="mt0">Add a comment</h3>
+        <form class="stack" method="post" action="{{ url_for('case_comment', case_id=case.id) }}">
+          <textarea name="body" required style="min-height:60px"></textarea>
+          <p><button class="btn btn-primary btn-sm">Post comment</button></p>
+        </form>
+      </div>
+    {% endif %}
+
+    {# ---------- OFFICER actions ---------- #}
+    {% if user.role == 'officer' and case.assigned_officer_id == user.id %}
+      {% if case.status in ['assigned', 'reopened'] %}
+      <div class="card">
+        <h3 class="mt0">Start work</h3>
+        <form method="post" action="{{ url_for('staff.case_transition', case_id=case.id) }}">
+          <input type="hidden" name="new_status" value="in_progress">
+          <button class="btn btn-primary">▶ Mark as in progress</button>
+        </form>
+      </div>
+      {% endif %}
+      {% if case.status == 'in_progress' %}
+      <div class="card">
+        <h3 class="mt0">Post progress update</h3>
+        <form class="stack" method="post" enctype="multipart/form-data"
+              action="{{ url_for('staff.case_progress', case_id=case.id) }}">
+          <textarea name="body" required style="min-height:60px" placeholder="What has been done? Visible to the citizen unless marked internal."></textarea>
+          <input type="file" name="photos" accept="image/*" multiple>
+          <label style="font-weight:400"><input type="checkbox" name="internal" style="width:auto"> Internal note (staff only)</label>
+          <p><button class="btn btn-primary btn-sm">Post update</button></p>
+        </form>
+      </div>
+      <div class="card">
+        <h3 class="mt0">Mark resolved</h3>
+        <form class="stack" method="post" enctype="multipart/form-data"
+              action="{{ url_for('staff.case_transition', case_id=case.id) }}">
+          <input type="hidden" name="new_status" value="pending_approval">
+          <label>Resolution note</label>
+          <textarea name="note" style="min-height:60px" placeholder="What was done to resolve this?"></textarea>
+          <label>Proof photo{{ ' (required for this category)' if case.requires_photo_proof }}</label>
+          <input type="file" name="photos" accept="image/*" multiple {{ 'required' if case.requires_photo_proof }}>
+          <p><button class="btn btn-green">Submit for approval</button></p>
+        </form>
+      </div>
+      {% endif %}
+    {% endif %}
+
+    {# ---------- DEPT ADMIN / SUPER ADMIN actions ---------- #}
+    {% if user.role in ['dept_admin', 'super_admin'] and officers %}
+      <div class="card">
+        <h3 class="mt0">{{ 'Reassign' if case.assigned_officer_id else 'Assign' }} officer</h3>
+        <form class="stack" method="post" action="{{ url_for('staff.case_assign', case_id=case.id) }}">
+          <select name="officer_id">
+            {% for o in officers %}
+            <option value="{{ o.id }}" {{ 'selected' if o.id == case.assigned_officer_id }}>
+              {{ o.full_name }} ({{ o.load }} active)</option>
+            {% endfor %}
+          </select>
+          <p><button class="btn btn-primary btn-sm">Assign</button></p>
+        </form>
+      </div>
+      {% if case.status == 'pending_approval' %}
+      <div class="card">
+        <h3 class="mt0">Resolution approval</h3>
+        <form method="post" action="{{ url_for('staff.case_transition', case_id=case.id) }}">
+          <input type="hidden" name="new_status" value="resolved">
+          <button class="btn btn-green">✓ Approve resolution</button>
+        </form>
+        <form class="stack" method="post" action="{{ url_for('staff.case_transition', case_id=case.id) }}" style="margin-top:10px">
+          <input type="hidden" name="new_status" value="in_progress">
+          <textarea name="note" required style="min-height:50px" placeholder="Why is this rejected? (required)"></textarea>
+          <p><button class="btn btn-red btn-sm">✗ Reject — send back to officer</button></p>
+        </form>
+      </div>
+      {% endif %}
+    {% endif %}
+
+    {# ---------- ESCALATION (officer, admin, leader) ---------- #}
+    {% if user.role in ['officer', 'dept_admin', 'senior_leader', 'super_admin'] %}
+    <div class="card">
+      <h3 class="mt0">{{ 'Escalate with directive' if user.role == 'senior_leader' else 'Escalate' }}</h3>
+      <form class="stack" method="post" action="{{ url_for('staff.case_escalate', case_id=case.id) }}">
+        <textarea name="reason" required style="min-height:50px" placeholder="Reason for escalation"></textarea>
+        {% if user.role in ['senior_leader', 'super_admin'] %}
+        <textarea name="directive" style="min-height:50px" placeholder="Directive to the department (optional)"></textarea>
+        {% endif %}
+        <p><button class="btn btn-amber btn-sm">⚠ Escalate</button></p>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

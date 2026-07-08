@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Report an Issue — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">Report an issue</h1>
+<div class="card">
+  <form class="stack" method="post" enctype="multipart/form-data">
+    <label>Title *</label>
+    <input type="text" name="title" maxlength="120" required placeholder="e.g. Deep pothole near Central Bus Stand">
+
+    <label>Description *</label>
+    <textarea name="description" required minlength="10"
+      placeholder="Describe the problem: what, where, since when, who is affected…"></textarea>
+
+    <div class="grid grid-2">
+      <div>
+        <label>Category</label>
+        <select name="category_id">
+          <option value="">Not sure? Leave blank — AI will classify it</option>
+          {% for cat in categories %}<option value="{{ cat.id }}">{{ cat.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Urgency</label>
+        <select name="urgency">
+          <option value="low">Low — cosmetic / minor</option>
+          <option value="medium" selected>Medium — significant inconvenience</option>
+          <option value="high">High — affects many people</option>
+          <option value="critical">Critical — danger to life or safety</option>
+        </select>
+        <div class="hint">AI may raise the urgency if it detects a safety risk — it never lowers your choice.</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div>
+        <label>Ward / Area</label>
+        <input type="text" name="ward" placeholder="e.g. Ward 3">
+      </div>
+      <div>
+        <label>Address / landmark</label>
+        <input type="text" name="address_text" placeholder="e.g. Opposite Central Bus Stand gate 2">
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div>
+        <label>Latitude</label>
+        <input type="text" name="lat" id="lat" placeholder="optional">
+      </div>
+      <div>
+        <label>Longitude</label>
+        <input type="text" name="lng" id="lng" placeholder="optional">
+      </div>
+    </div>
+    <p><button type="button" class="btn btn-ghost btn-sm" onclick="navigator.geolocation.getCurrentPosition(
+        p => { document.getElementById('lat').value = p.coords.latitude.toFixed(6);
+               document.getElementById('lng').value = p.coords.longitude.toFixed(6); },
+        () => alert('Could not detect location — enter it manually or leave blank.'))">
+      📍 Use my current location</button>
+      <span class="hint">Location helps AI detect duplicate reports nearby.</span></p>
+
+    <label>Photos (up to 5)</label>
+    <input type="file" name="photos" accept="image/*" multiple>
+
+    <p style="margin-top:18px"><button class="btn btn-primary">Submit report</button>
+       <a class="btn btn-ghost" href="{{ url_for('citizen_dashboard') }}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

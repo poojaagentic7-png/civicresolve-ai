@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Officer Queue — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">My work queue</h1>
+
+<div class="grid grid-4">
+  <div class="card kpi"><div class="num">{{ stats.open }}</div><div class="lbl">Open cases</div></div>
+  <div class="card kpi warn"><div class="num">{{ stats.due_soon }}</div><div class="lbl">Due within 24h</div></div>
+  <div class="card kpi bad"><div class="num">{{ stats.overdue }}</div><div class="lbl">Overdue</div></div>
+  <div class="card kpi good"><div class="num">{{ stats.week_resolved }}</div><div class="lbl">Resolved this week</div></div>
+</div>
+
+<form method="get" class="inline-form" style="margin:14px 0">
+  <select name="urgency" onchange="this.form.submit()">
+    <option value="">All urgencies</option>
+    {% for u in URGENCIES %}<option value="{{ u }}" {{ 'selected' if urgency == u }}>{{ u }}</option>{% endfor %}
+  </select>
+  <select name="status" onchange="this.form.submit()">
+    <option value="">All statuses</option>
+    {% for s in ['assigned','in_progress','pending_approval','reopened','resolved','closed'] %}
+      <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s.replace('_',' ') }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<div class="card">
+<table>
+  <tr><th>Case</th><th>Title</th><th>Category</th><th>Urgency</th><th>Status</th><th>SLA</th></tr>
+  {% for c in cases %}
+  <tr>
+    <td><a href="{{ url_for('case_detail', case_id=c.id) }}"><strong>{{ c.case_number }}</strong></a></td>
+    <td>{{ c.title }}</td>
+    <td>{{ c.category_name }}</td>
+    <td><span class="chip ur-{{ c.urgency }}">{{ c.urgency }}</span></td>
+    <td><span class="badge st-{{ c.status }}">{{ c.status.replace('_',' ') }}</span></td>
+    <td>{% if c.status not in ['resolved','closed','rejected'] and c.sla_due_at %}
+      {% set tl = c.sla_due_at|timeleft %}<span class="sla {{ 'overdue' if 'overdue' in tl }}">{{ tl }}</span>
+    {% else %}—{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No cases assigned to you{{ ' with these filters' if urgency or status }}.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

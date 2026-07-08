@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Public Transparency Dashboard — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">Public transparency dashboard</h1>
+<p class="muted">How your government is performing — updated live, published by default.</p>
+
+<div class="grid grid-4">
+  <div class="card kpi"><div class="num">{{ s.total or 0 }}</div><div class="lbl">Issues reported</div></div>
+  <div class="card kpi good"><div class="num">{{ s.resolved or 0 }}</div><div class="lbl">Resolved</div></div>
+  <div class="card kpi warn"><div class="num">{{ s.pending or 0 }}</div><div class="lbl">Pending</div></div>
+  <div class="card kpi"><div class="num">{{ avg_days or '—' }}</div><div class="lbl">Avg resolution (days)</div></div>
+</div>
+
+<div class="grid grid-2" style="align-items:start; margin-top:14px">
+  <div class="card">
+    <h3 class="mt0">Department scoreboard</h3>
+    <table>
+      <tr><th>Department</th><th>Total</th><th>Resolved</th><th>Overdue</th><th>Rating</th></tr>
+      {% for d in board %}
+      <tr>
+        <td><strong>{{ d.name }}</strong></td>
+        <td>{{ d.total }}</td>
+        <td><span class="sla">{{ d.resolved }}</span></td>
+        <td>{% if d.overdue %}<span class="sla overdue">{{ d.overdue }}</span>{% else %}0{% endif %}</td>
+        <td>{{ d.rating or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h3 class="mt0">Monthly trend</h3>
+    {% set maxv = trend | map(attribute='submitted') | max | default(1) or 1 %}
+    <div class="bars">
+      {% for m in trend %}
+      <div class="row">
+        <span class="muted">{{ m.month }}</span>
+        <div><div class="bar b-sub" style="width:{{ (m.submitted / maxv * 100) | round }}%"></div></div>
+        <div><div class="bar b-res" style="width:{{ ((m.resolved or 0) / maxv * 100) | round }}%"></div></div>
+      </div>
+      {% endfor %}
+      <div class="row"><span></span>
+        <span class="hint">■ submitted</span><span class="hint" style="color:var(--green)">■ resolved</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:4px">
+  <h3 class="mt0">Methodology</h3>
+  <p class="muted" style="font-size:13px">
+    All statistics are aggregated and anonymized. No personal data, complaint descriptions, photos,
+    or exact locations are shown. Pending counts are published alongside resolutions — accountability
+    means showing what is not yet fixed, too. Reopened cases count against resolution quality.
+  </p>
+</div>
+{% endblock %}

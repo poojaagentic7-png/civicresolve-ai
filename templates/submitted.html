@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Report Submitted — CivicResolve AI{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center; padding:40px">
+  <h1 class="mt0">✅ Report submitted</h1>
+  <div class="codebox">{{ case.case_number }}</div>
+  <p>AI has analyzed your report:</p>
+  <p>
+    <span class="badge st-triaged">{{ analysis.category }}</span>
+    <span class="chip ur-{{ analysis.urgency }}">{{ analysis.urgency }}</span>
+  </p>
+  <p class="muted">{{ analysis.urgency_reason }}</p>
+  {% if analysis.duplicate_candidates %}
+    <div class="warnbox" style="text-align:left">
+      <strong>Similar reports found nearby:</strong>
+      {% for d in analysis.duplicate_candidates %}<br>· {{ d.case_number }} — {{ d.title }}{% endfor %}
+      <br><span class="hint">The department will merge these if they describe the same problem — one fix will close them all.</span>
+    </div>
+  {% endif %}
+  <p class="muted">It has been routed to the responsible department with a resolution deadline.
+     You will be notified at every step.</p>
+  <p>
+    <a class="btn btn-primary" href="{{ url_for('case_detail', case_id=case.id) }}">Track this case</a>
+    <a class="btn btn-ghost" href="{{ url_for('submit_case') }}">Report another issue</a>
+  </p>
+</div>
+{% endblock %}

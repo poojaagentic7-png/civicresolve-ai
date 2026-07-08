@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Anonymous Corruption Report — CivicResolve AI{% endblock %}
+{% block content %}
+{% if done %}
+<div class="card" style="text-align:center; padding:40px">
+  <h1 class="mt0">Report received</h1>
+  <p>Your case number:</p>
+  <div class="codebox">{{ done.case_number }}</div>
+  <p>Your one-time access code — <strong>save it now, it cannot be recovered</strong>:</p>
+  <div class="codebox">{{ access_code }}</div>
+  <p class="muted">Your identity was not stored. Use the case number and access code together
+     on the <a href="{{ url_for('track') }}">Track a Complaint</a> page to check status.</p>
+</div>
+{% else %}
+<h1 class="mt0">Report corruption — anonymously</h1>
+<div class="warnbox">
+  <strong>How your anonymity works:</strong> this form requires no account and stores no name,
+  email, phone number, or identity of any kind. The only way to check the status of this report
+  is with the one-time access code shown after you submit — <strong>it is shown once and can
+  never be recovered</strong>. Do not include your own name in the description if you wish to
+  remain anonymous.
+</div>
+<div class="card">
+  <form class="stack" method="post">
+    <label>What happened? *</label>
+    <textarea name="description" required minlength="20"
+      placeholder="Describe the incident: what was demanded, by which office, when, for which service. Do not include your own name."></textarea>
+    <div class="grid grid-2">
+      <div><label>Ward / area (optional)</label><input type="text" name="ward"></div>
+      <div><label>Office / location (optional)</label><input type="text" name="address_text"></div>
+    </div>
+    <p><button class="btn btn-red">Submit anonymous report</button></p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

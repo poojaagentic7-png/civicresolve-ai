@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}System Administration — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">System administration</h1>
+
+<div class="tabs">
+  {% for t, label in [('users','Users'), ('departments','Departments'), ('categories','Categories'), ('audit','Audit log')] %}
+    <a href="{{ url_for('staff.system_admin', tab=t) }}" class="{{ 'active' if tab == t }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if tab == 'users' %}
+<div class="card">
+<table>
+  <tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Active</th><th></th></tr>
+  {% for u in users %}
+  <tr>
+    <td><strong>{{ u.full_name }}</strong></td>
+    <td>{{ u.email }}</td>
+    <td>
+      <select name="role" form="uf{{ u.id }}">
+        {% for r in ['citizen','officer','dept_admin','senior_leader','super_admin'] %}
+          <option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ r.replace('_',' ') }}</option>
+        {% endfor %}
+      </select>
+    </td>
+    <td>
+      <select name="department_id" form="uf{{ u.id }}">
+        <option value="">—</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {{ 'selected' if u.department_id == d.id }}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </td>
+    <td><input type="checkbox" name="is_active" form="uf{{ u.id }}" style="width:auto" {{ 'checked' if u.is_active }}></td>
+    <td>
+      <form id="uf{{ u.id }}" method="post" action="{{ url_for('staff.system_user_update', user_id=u.id) }}">
+        <button class="btn btn-ghost btn-sm">Save</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="hint">Every role change is written to the audit log with before/after values.</p>
+</div>
+
+{% elif tab == 'departments' %}
+<div class="card">
+<table>
+  <tr><th>Department</th><th>Code</th><th>Cases</th><th>Staff</th></tr>
+  {% for d in departments %}
+  <tr><td><strong>{{ d.name }}</strong></td><td>{{ d.code }}</td><td>{{ d.cases }}</td><td>{{ d.staff }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+{% elif tab == 'categories' %}
+<div class="card">
+<table>
+  <tr><th>Category</th><th>Routes to</th><th>SLA (h)</th><th>Photo proof</th></tr>
+  {% for cat in categories %}
+  <tr>
+    <td><strong>{{ cat.name }}</strong></td>
+    <td>{{ cat.dept_name }}</td>
+    <td>{{ cat.default_sla_hours }}</td>
+    <td>{{ '✓' if cat.requires_photo_proof else '—' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="hint">The category → department mapping is the AI routing guardrail: triage can only
+route to departments defined here.</p>
+</div>
+
+{% elif tab == 'audit' %}
+<div class="card">
+<table>
+  <tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Change</th></tr>
+  {% for l in logs %}
+  <tr>
+    <td class="muted" style="white-space:nowrap">{{ l.created_at|dt }}</td>
+    <td>{{ l.actor_name or 'System' }} <span class="muted">({{ l.actor_role.replace('_',' ') }})</span></td>
+    <td><code>{{ l.action }}</code></td>
+    <td>{{ l.entity_type }} #{{ l.entity_id or '—' }}</td>
+    <td class="muted" style="font-size:12px; max-width:280px; overflow-wrap:anywhere">
+      {% if l.before_json %}{{ l.before_json }} →{% endif %} {{ l.after_json or '' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="hint">Append-only. Audit rows are never updated or deleted.</p>
+</div>
+{% endif %}
+{% endblock %}

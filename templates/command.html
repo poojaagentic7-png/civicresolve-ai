@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Command Center — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">Government command center</h1>
+
+<div class="grid grid-5">
+  <div class="card kpi"><div class="num">{{ kpis.total }}</div><div class="lbl">Total reported</div></div>
+  <div class="card kpi good"><div class="num">{{ kpis.resolved }}</div><div class="lbl">Resolved</div></div>
+  <div class="card kpi"><div class="num">{{ kpis.open }}</div><div class="lbl">Open</div></div>
+  <div class="card kpi bad"><div class="num">{{ kpis.overdue }}</div><div class="lbl">Overdue</div></div>
+  <div class="card kpi warn"><div class="num">{{ kpis.satisfaction or '—' }}</div><div class="lbl">Satisfaction /5</div></div>
+</div>
+
+<div class="grid grid-2" style="align-items:start; margin-top:14px">
+  <div>
+    <div class="card">
+      <h3 class="mt0">Department league table</h3>
+      <table>
+        <tr><th>#</th><th>Department</th><th>Total</th><th>Resolved</th><th>Overdue</th><th>Reopens</th><th>Rating</th></tr>
+        {% for d in league %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ d.name }}</strong></td>
+          <td>{{ d.total }}</td>
+          <td><span class="sla">{{ d.resolved }}</span></td>
+          <td>{% if d.overdue %}<span class="sla overdue">{{ d.overdue }}</span>{% else %}0{% endif %}</td>
+          <td>{{ d.reopens }}</td>
+          <td>{{ d.rating or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="hint">Ranked by resolutions. Reopens and overdue counts expose false closures and delay.</p>
+    </div>
+
+    <div class="card">
+      <div class="case-title-row" style="justify-content:space-between">
+        <h3 class="mt0">📋 Weekly AI briefing</h3>
+        <form method="post" action="{{ url_for('staff.new_briefing') }}">
+          <button class="btn btn-ghost btn-sm">Generate fresh briefing</button>
+        </form>
+      </div>
+      {% if briefing %}
+        {% set b = briefing.output_json|fromjson %}
+        <div class="briefing">{{ b.text | replace('**', '') }}</div>
+        <p class="hint">Generated {{ briefing.created_at|dt }} by {{ briefing.model }}</p>
+      {% else %}
+        <p class="muted">No briefing yet — generate one.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3 class="mt0">⚠ Risk feed</h3>
+      {% for f in flags %}
+      <div class="riskflag {{ f.severity }}">
+        <strong>{{ f.flag_type.replace('_',' ') | title }}</strong>
+        · {{ f.severity }} severity · <span class="muted">{{ f.status.replace('_',' ') }}</span><br>
+        {{ f.evidence }}
+        {% if f.case_id %}<br><a href="{{ url_for('case_detail', case_id=f.case_id) }}">{{ f.case_number }}</a>{% endif %}
+        <div style="margin-top:6px">
+          {% for s, lbl in [('under_review','Review'), ('confirmed','Confirm'), ('dismissed','Dismiss')] %}
+          {% if f.status != s %}
+          <form class="inline-form" method="post" action="{{ url_for('staff.flag_status', flag_id=f.id) }}">
+            <input type="hidden" name="status" value="{{ s }}">
+            <button class="btn btn-ghost btn-sm">{{ lbl }}</button>
+          </form>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <p class="muted">No open risk flags.</p>
+      {% endfor %}
+      <p class="hint">AI raises flags from complaint patterns. A flag is a lead for human review — never a verdict.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

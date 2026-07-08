@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Department Admin — CivicResolve AI{% endblock %}
+{% block content %}
+<h1 class="mt0">Department control room</h1>
+
+<div class="grid grid-4">
+  <div class="card kpi"><div class="num">{{ kpis.open }}</div><div class="lbl">Open</div></div>
+  <div class="card kpi warn"><div class="num">{{ kpis.unassigned }}</div><div class="lbl">Unassigned</div></div>
+  <div class="card kpi bad"><div class="num">{{ kpis.overdue }}</div><div class="lbl">Overdue</div></div>
+  <div class="card kpi good"><div class="num">{{ kpis.avg_days or '—' }}</div><div class="lbl">Avg resolution (days)</div></div>
+</div>
+
+<div class="tabs" style="margin-top:14px">
+  {% for t, label in [('unassigned','Unassigned'), ('all','All cases'), ('overdue','Overdue & Escalations'),
+                      ('officers','Officers'), ('sla','SLA rules')] %}
+    <a href="{{ url_for('staff.admin_dashboard', tab=t) }}" class="{{ 'active' if tab == t }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if tab == 'unassigned' %}
+<div class="card">
+<table>
+  <tr><th>Case</th><th>Title</th><th>Category</th><th>Urgency</th><th>SLA</th><th>Assign to</th></tr>
+  {% for c in cases %}
+  <tr>
+    <td><a href="{{ url_for('case_detail', case_id=c.id) }}"><strong>{{ c.case_number }}</strong></a></td>
+    <td>{{ c.title }}</td>
+    <td>{{ c.category_name }}</td>
+    <td><span class="chip ur-{{ c.urgency }}">{{ c.urgency }}</span></td>
+    <td>{% set tl = c.sla_due_at|timeleft %}<span class="sla {{ 'overdue' if 'overdue' in tl }}">{{ tl }}</span></td>
+    <td>
+      <form class="inline-form" method="post" action="{{ url_for('staff.case_assign', case_id=c.id) }}">
+        <select name="officer_id">
+          {% for o in officers if o.department_id == c.department_id %}
+            <option value="{{ o.id }}">{{ o.full_name }} ({{ o.load }})</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm">Assign</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">Nothing waiting for assignment. 🎉</td></tr>{% endfor %}
+</table>
+</div>
+
+{% elif tab == 'all' %}
+<div class="card">
+<table>
+  <tr><th>Case</th><th>Title</th><th>Officer</th><th>Urgency</th><th>Status</th><th>SLA</th></tr>
+  {% for c in cases %}
+  <tr>
+    <td><a href="{{ url_for('case_detail', case_id=c.id) }}"><strong>{{ c.case_number }}</strong></a></td>
+    <td>{{ c.title }}</td>
+    <td>{{ c.officer_name or '—' }}</td>
+    <td><span class="chip ur-{{ c.urgency }}">{{ c.urgency }}</span></td>
+    <td><span class="badge st-{{ c.status }}">{{ c.status.replace('_',' ') }}</span></td>
+    <td>{% if c.status not in ['resolved','closed','rejected'] and c.sla_due_at %}
+      {% set tl = c.sla_due_at|timeleft %}<span class="sla {{ 'overdue' if 'overdue' in tl }}">{{ tl }}</span>
+    {% else %}—{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+
+{% elif tab == 'overdue' %}
+<div class="card">
+<h3 class="mt0">Overdue cases</h3>
+<table>
+  <tr><th>Case</th><th>Title</th><th>Officer</th><th>Overdue</th><th>Status</th></tr>
+  {% for c in cases %}
+  <tr>
+    <td><a href="{{ url_for('case_detail', case_id=c.id) }}"><strong>{{ c.case_number }}</strong></a></td>
+    <td>{{ c.title }}</td>
+    <td>{{ c.officer_name or 'unassigned' }}</td>
+    <td><span class="sla overdue">{{ c.sla_due_at|timeleft }}</span></td>
+    <td><span class="badge st-{{ c.status }}">{{ c.status.replace('_',' ') }}</span></td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">No overdue cases. 🎉</td></tr>{% endfor %}
+</table>
+</div>
+<div class="card">
+<h3 class="mt0">Open escalations</h3>
+<table>
+  <tr><th>Case</th><th>Trigger</th><th>Reason</th><th>Directive</th><th>When</th><th></th></tr>
+  {% for e in escalations %}
+  <tr>
+    <td><a href="{{ url_for('case_detail', case_id=e.case_id) }}">{{ e.case_number }}</a></td>
+    <td>{{ e.triggered_by.replace('_',' ') }}{% if e.triggered_by == 'senior_leader' %} <span class="chip ur-critical">Leadership</span>{% endif %}</td>
+    <td>{{ e.reason }}</td>
+    <td>{{ e.directive or '—' }}</td>
+    <td class="muted">{{ e.created_at|dt }}</td>
+    <td><form method="post" action="{{ url_for('staff.close_escalation', esc_id=e.id) }}">
+      <button class="btn btn-ghost btn-sm">Mark handled</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">No open escalations.</td></tr>{% endfor %}
+</table>
+</div>
+
+{% elif tab == 'officers' %}
+<div class="card">
+<table>
+  <tr><th>Officer</th><th>Email</th><th>Active load</th><th>Resolved</th><th>Reopens</th><th>Status</th></tr>
+  {% for o in officers %}
+  <tr>
+    <td><strong>{{ o.full_name }}</strong></td>
+    <td>{{ o.email }}</td>
+    <td>{{ o.load }}</td>
+    <td>{{ o.resolved }}</td>
+    <td>{% if o.reopens %}<span class="sla overdue">{{ o.reopens }}</span>{% else %}0{% endif %}</td>
+    <td>{{ 'Active' if o.is_active else 'Inactive' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="hint">Reopens indicate closures the citizen disputed — a quality signal, not just speed.</p>
+</div>
+
+{% elif tab == 'sla' %}
+<div class="card">
+<table>
+  <tr><th>Category</th><th>Department</th><th>Photo proof</th><th>SLA target (hours)</th><th></th></tr>
+  {% for cat in categories %}
+  <tr>
+    <td><strong>{{ cat.name }}</strong></td>
+    <td>{{ cat.dept_name }}</td>
+    <td>{{ '✓ required' if cat.requires_photo_proof else '—' }}</td>
+    <td>
+      <form class="inline-form" method="post" action="{{ url_for('staff.update_sla', cat_id=cat.id) }}">
+        <input type="number" name="hours" value="{{ cat.default_sla_hours }}" min="1" style="width:90px">
+        <button class="btn btn-ghost btn-sm">Save</button>
+      </form>
+    </td>
+    <td></td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="hint">Changing an SLA applies to newly triaged cases. Every change is recorded in the audit log.</p>
+</div>
+{% endif %}
+{% endblock %}

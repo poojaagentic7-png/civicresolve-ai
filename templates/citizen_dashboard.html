@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My Cases — CivicResolve AI{% endblock %}
+{% block content %}
+<div class="case-title-row" style="justify-content:space-between">
+  <h1 class="mt0">My Cases</h1>
+  <a class="btn btn-primary" href="{{ url_for('submit_case') }}">+ Report an issue</a>
+</div>
+
+<div class="tabs">
+  <a href="{{ url_for('citizen_dashboard') }}" class="{{ 'active' if not status }}">All</a>
+  {% for s in ['submitted','triaged','assigned','in_progress','resolved','closed','reopened'] %}
+    <a href="{{ url_for('citizen_dashboard', status=s) }}" class="{{ 'active' if status == s }}">{{ s.replace('_',' ') }}</a>
+  {% endfor %}
+</div>
+
+{% if cases %}
+  {% for c in cases %}
+  <div class="card">
+    <div class="case-title-row">
+      <a href="{{ url_for('case_detail', case_id=c.id) }}"><strong>{{ c.case_number }}</strong></a>
+      <span class="badge st-{{ c.status }}">{{ c.status.replace('_',' ') }}</span>
+      <span class="chip ur-{{ c.urgency }}">{{ c.urgency }}</span>
+      {% if c.status not in ['resolved','closed','rejected'] and c.sla_due_at %}
+        {% set tl = c.sla_due_at|timeleft %}
+        <span class="sla {{ 'overdue' if 'overdue' in tl }}">{{ tl }}</span>
+      {% endif %}
+    </div>
+    <div style="margin-top:6px"><a href="{{ url_for('case_detail', case_id=c.id) }}">{{ c.title }}</a></div>
+    <div class="muted" style="font-size:13px">{{ c.category_name or 'Awaiting classification' }} · {{ c.ward }} · submitted {{ c.created_at|dt }}</div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card" style="text-align:center; padding:40px">
+    <h3>No cases yet</h3>
+    <p class="muted">See a pothole, a broken streetlight, an overflowing drain? Report it —
+       it takes two minutes and you can track every step.</p>
+    <a class="btn btn-primary" href="{{ url_for('submit_case') }}">Report your first issue</a>
+  </div>
+{% endif %}
+{% endblock %}

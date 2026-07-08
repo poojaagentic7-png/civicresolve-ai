@@ -1,0 +1,13 @@
+# Runtime data — never commit (contains user accounts, password hashes, uploaded photos)
+civicresolve.db
+uploads/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor / OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero">
+  <h1>Report a public problem.<br>Track it to resolution.</h1>
+  <p>CivicResolve AI routes your complaint to the right government department with a deadline,
+     tracks it like a courier package, and publishes performance for everyone to see.</p>
+  <a class="btn btn-primary" href="{{ url_for('submit_case') }}">Report an issue</a>
+  <a class="btn btn-ghost" href="{{ url_for('track') }}">Track a complaint</a>
+</div>
+
+<div class="grid grid-3">
+  <div class="card kpi"><div class="num">{{ total }}</div><div class="lbl">Issues reported</div></div>
+  <div class="card kpi good"><div class="num">{{ resolved }}</div><div class="lbl">Issues resolved</div></div>
+  <div class="card kpi"><div class="num"><a href="{{ url_for('public_dashboard') }}">→</a></div><div class="lbl">Public dashboard</div></div>
+</div>
+
+<div class="steps">
+  <div class="card step"><div class="n">1</div><strong>Describe the problem</strong>
+    <p class="muted">Add a title, description, photos and location. Not sure of the category? AI classifies it.</p></div>
+  <div class="card step"><div class="n">2</div><strong>AI routes it with a deadline</strong>
+    <p class="muted">Your report goes to the correct department with an SLA clock. No forwarding loops.</p></div>
+  <div class="card step"><div class="n">3</div><strong>Track, verify, rate</strong>
+    <p class="muted">Follow every step on a live timeline. Rate the fix — or reopen if it wasn't really fixed.</p></div>
+</div>
+
+<div class="card" style="margin-top:20px">
+  <strong>Need to report corruption?</strong>
+  <span class="muted">Use the <a href="{{ url_for('anonymous_report') }}">anonymous channel</a> —
+  no account, no name, no identity stored. You get a one-time access code to track it.</span>
+</div>
+{% endblock %}

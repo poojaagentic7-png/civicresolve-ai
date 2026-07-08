@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Login — CivicResolve AI{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2 class="mt0">Login</h2>
+    <form class="stack" method="post">
+      <input type="hidden" name="mode" value="login">
+      <label>Email</label><input type="email" name="email" required>
+      <label>Password</label><input type="password" name="password" required>
+      <p><button class="btn btn-primary">Login</button></p>
+    </form>
+    <p class="hint">Demo accounts (password <code>demo123</code>): citizen1@demo.gov ·
+      officer.rpw1@demo.gov · admin.rpw@demo.gov · leader@demo.gov · super@demo.gov</p>
+  </div>
+  <div class="card">
+    <h2 class="mt0">New citizen? Register</h2>
+    <form class="stack" method="post">
+      <input type="hidden" name="mode" value="register">
+      <label>Full name</label><input type="text" name="full_name" required>
+      <label>Email</label><input type="email" name="email" required>
+      <label>Password</label><input type="password" name="password" required minlength="6">
+      <p><button class="btn btn-green">Create account</button></p>
+    </form>
+    <p class="hint">Government staff accounts are created by the system administrator.</p>
+  </div>
+</div>
+{% endblock %}
